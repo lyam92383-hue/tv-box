@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Télécommande">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<title>TV Box — Télécommande</title>
+<style>
+  :root { --bg: #000; --key: #1c1c20; --key-hi: #2c2c32; --line: rgba(255,255,255,.08); --txt: #f5f5f7; --dim: rgba(245,245,247,.5); --accent: #0a84ff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt); overscroll-behavior: none; }
+  body {
+    font-family: -apple-system, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    display: flex; flex-direction: column; gap: 14px;
+    padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 18px);
+    max-width: 460px; margin: 0 auto;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  svg { display: block; }
+
+  /* En-tête */
+  header { display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.02em; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .status { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--dim);
+    padding: 6px 12px; border-radius: 99px; background: rgba(255,255,255,.06); transition: color .3s; }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: #ff9f0a; box-shadow: 0 0 10px #ff9f0a; transition: background .3s, box-shadow .3s; }
+  .status.on { color: var(--txt); }
+  .status.on i { background: #30d158; box-shadow: 0 0 10px #30d158; }
+  .status.off i { background: #ff453a; box-shadow: 0 0 10px #ff453a; }
+
+  /* Pavé tactile */
+  #pad {
+    position: relative; flex: 1 1 auto; min-height: 210px; border-radius: 28px; overflow: hidden; touch-action: none;
+    background: radial-gradient(120% 90% at 50% 0%, #26262c 0%, #141417 60%, #0e0e10 100%);
+    box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  #pad .hint { position: absolute; inset: auto 0 16px; text-align: center; font-size: 12.5px; color: var(--dim); line-height: 1.5; pointer-events: none; transition: opacity .4s; }
+  #pad.used .hint { opacity: 0; }
+  #pad .glow { position: absolute; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 65%); transition: opacity .25s; }
+  #pad.touch .glow { opacity: 1; }
+  #pad .ripple { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); pointer-events: none; animation: ripple .45s ease-out forwards; }
+  @keyframes ripple { to { transform: scale(6); opacity: 0; } }
+  .mode { position: absolute; top: 12px; right: 12px; display: flex; background: rgba(0,0,0,.35); border-radius: 99px; padding: 3px; box-shadow: inset 0 0 0 1px var(--line); }
+  .mode button { font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 99px; color: var(--dim); transition: background .2s, color .2s; }
+  .mode button.sel { background: rgba(255,255,255,.14); color: var(--txt); }
+
+  /* Croix directionnelle */
+  .dpad-wrap { display: flex; justify-content: center; }
+  .dpad { position: relative; width: min(62vw, 240px); aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, #232327, #151518); box-shadow: inset 0 0 0 1px var(--line), 0 10px 30px rgba(0,0,0,.5); }
+  .dpad button.dir { position: absolute; width: 34%; height: 34%; display: grid; place-items: center; color: var(--dim); border-radius: 50%; transition: color .12s; }
+  .dpad button.dir svg { width: 24px; height: 24px; }
+  .dpad .up { top: 2%; left: 33%; } .dpad .down { bottom: 2%; left: 33%; }
+  .dpad .left { left: 2%; top: 33%; } .dpad .right { right: 2%; top: 33%; }
+  .dpad .dir.press { color: #fff; }
+  .dpad .ok { position: absolute; inset: 31%; border-radius: 50%; background: linear-gradient(180deg, #2e2e34, #1f1f24);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 6px 18px rgba(0,0,0,.6); font-weight: 700; font-size: 17px; letter-spacing: .04em; transition: transform .12s, background .12s; }
+  .dpad .ok.press { transform: scale(.93); background: #3a3a42; }
+  .dpad .arc { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .15s;
+    background: conic-gradient(from var(--a), rgba(255,255,255,.18) 0 25%, transparent 25% 100%); }
+  .dpad .arc.on { opacity: 1; }
+
+  /* Boutons */
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .key { height: 58px; border-radius: 18px; background: var(--key); box-shadow: inset 0 0 0 1px var(--line);
+    display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--txt);
+    transition: transform .1s, background .1s; }
+  .key svg { width: 22px; height: 22px; }
+  .key.press { transform: scale(.94); background: var(--key-hi); }
+  .key.primary { background: #f5f5f7; color: #000; }
+  .key.primary.press { background: #d8d8dc; }
+  .key small { font-size: 12px; font-weight: 700; opacity: .8; }
+
+  /* Clavier */
+  #kb { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 16px calc(env(safe-area-inset-bottom) + 14px); background: rgba(22,22,26,.96);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--line); transform: translateY(110%); transition: transform .3s cubic-bezier(.2,.9,.3,1); z-index: 5; }
+  #kb.open { transform: none; }
+  #kb form { display: flex; gap: 10px; max-width: 460px; margin: 0 auto; }
+  #kb input { flex: 1; min-width: 0; height: 48px; border-radius: 14px; border: 0; padding: 0 16px; background: #2c2c32; color: #fff; font-size: 17px; outline: none; -webkit-user-select: text; user-select: text; }
+  #kb .send { height: 48px; padding: 0 16px; border-radius: 14px; background: var(--accent); font-weight: 700; }
+  #kb .close { width: 48px; height: 48px; border-radius: 14px; background: #2c2c32; display: grid; place-items: center; }
+  #kb p { margin: 0 auto 10px; max-width: 460px; font-size: 12.5px; color: var(--dim); }
+
+  .head-r { display: flex; align-items: center; gap: 10px; }
+  .pwr { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,69,58,.16); color: #ff6961; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(255,69,58,.35); }
+  .pwr svg { width: 18px; height: 18px; }
+  .pwr.armed { background: #5e5ce6; color: #fff; box-shadow: 0 0 14px rgba(94,92,230,.7); }
+  #sleepBar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 10px 10px 16px; border-radius: 16px;
+    background: rgba(94,92,230,.22); box-shadow: inset 0 0 0 1px rgba(160,158,255,.35); font-size: 14px; font-weight: 600; }
+  #sleepBar[hidden] { display: none; }
+  #sleepBar button { padding: 8px 14px; border-radius: 12px; background: #fff; color: #000; font-weight: 700; }
+  #pwrSheet { position: fixed; inset: 0; z-index: 8; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #pwrSheet.open { opacity: 1; pointer-events: auto; }
+  .sheet-card { width: 100%; max-width: 460px; margin: 0 auto; padding: 22px 18px calc(env(safe-area-inset-bottom) + 18px); border-radius: 26px 26px 0 0; background: #1c1c20;
+    transform: translateY(100%); transition: transform .32s cubic-bezier(.2,.9,.3,1); display: flex; flex-direction: column; gap: 10px; }
+  #pwrSheet.open .sheet-card { transform: none; }
+  .sheet-card h3 { margin: 0; font-size: 20px; } .sheet-card p { margin: 0 0 6px; color: var(--dim); font-size: 14px; }
+  .opt { height: 54px; border-radius: 16px; background: #2c2c32; font-weight: 700; font-size: 16px; }
+  .opt small { font-weight: 500; opacity: .75; font-size: 12px; }
+  .opt.danger { background: #ff453a; color: #fff; }
+  .opt.ghost { background: none; color: var(--dim); }
+  .opt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  #toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translate(-50%, -150%); background: #2c2c32; padding: 10px 16px; border-radius: 99px;
+    font-size: 14px; font-weight: 600; transition: transform .35s cubic-bezier(.2,.9,.3,1.2); z-index: 9; white-space: nowrap; }
+  #toast.show { transform: translate(-50%, 0); }
+  @media (max-height: 640px) { .dpad { width: min(52vw, 190px); } .key { height: 50px; } #pad { min-height: 150px; } }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="/icon.png" alt="">TV Box</div>
+    <div class="head-r"><div class="status" id="status"><i></i><span>Connexion…</span></div>
+      <button class="pwr" id="pwrBtn" aria-label="Éteindre le PC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button></div>
+  </header>
+
+  <div id="pad">
+    <div class="glow"></div>
+    <div class="mode"><button data-mode="cursor" class="sel">Curseur</button><button data-mode="swipe">Balayage</button></div>
+    <div class="hint" id="padHint">Glisse pour bouger le curseur · Touche pour cliquer<br>Deux doigts pour faire défiler</div>
+  </div>
+
+  <div class="dpad-wrap">
+    <div class="dpad" id="dpad">
+      <div class="arc" id="arc"></div>
+      <button class="dir up" data-b="UP" aria-label="Haut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="dir down" data-b="DOWN" aria-label="Bas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="dir left" data-b="LEFT" aria-label="Gauche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="dir right" data-b="RIGHT" aria-label="Droite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="ok" data-b="A">OK</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="key" data-b="B" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Retour</button>
+    <button class="key primary" data-b="HOME" aria-label="Accueil"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2 2.5 11h2.8v9h5v-6h3.4v6h5v-9h2.8z"/></svg>Accueil</button>
+    <button class="key" data-b="START" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+  </div>
+  <div class="row">
+    <button class="key" data-b="L1" aria-label="Reculer de 10 secondes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v5h5"/></svg><small>10</small></button>
+    <button class="key" data-b="X" aria-label="Lecture ou pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5.5v13l8-6.5z"/><rect x="14" y="5.5" width="2.6" height="13" rx="1"/><rect x="18.4" y="5.5" width="2.6" height="13" rx="1"/></svg></button>
+    <button class="key" data-b="R1" aria-label="Avancer de 10 secondes"><small>10</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5"/></svg></button>
+  </div>
+  <div class="row">
+    <button class="key" data-b="L2" aria-label="Baisser le volume"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <button class="key" id="kbBtn" aria-label="Clavier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></svg>Clavier</button>
+    <button class="key" data-b="R2" aria-label="Monter le volume"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 12h5M18.5 9.5v5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </div>
+
+  <div id="kb">
+    <p>Ce que tu tapes s’écrit directement sur la télé.</p>
+    <form id="kbForm" autocomplete="off">
+      <input id="kbInput" type="text" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Rechercher, écrire…">
+      <button class="send" type="submit">OK</button>
+      <button class="close" type="button" id="kbClose" aria-label="Fermer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </form>
+  </div>
+  <div id="sleepBar" hidden><span id="sleepTxt"></span><button id="sleepCancel">Annuler</button></div>
+  <div id="pwrSheet"><div class="sheet-card">
+    <h3>Éteindre le PC</h3><p>Le PC s’éteint tout seul, pas besoin de te lever 🌙</p>
+    <button class="opt danger" data-min="1">Éteindre maintenant <small>(1 min pour annuler)</small></button>
+    <div class="opt-grid"><button class="opt" data-min="15">15 min</button><button class="opt" data-min="30">30 min</button><button class="opt" data-min="60">1 h</button><button class="opt" data-min="120">2 h</button></div>
+    <button class="opt ghost" id="pwrClose">Fermer</button>
+  </div></div>
+  <div id="toast"></div>
+
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const code = params.get('k') || '';
+  const man = document.createElement('link');
+  man.rel = 'manifest'; man.href = '/manifest.json?k=' + encodeURIComponent(code);
+  document.head.appendChild(man);
+  const $ = s => document.querySelector(s);
+  const statusEl = $('#status');
+  let ws = null, tvOn = false, retry = 0;
+
+  // ---------- Connexion ----------
+  function setStatus(kind, text) { statusEl.className = 'status ' + kind; statusEl.querySelector('span').textContent = text; }
+  function connect() {
+    setStatus('', 'Connexion…');
+    ws = new WebSocket(`ws://${location.host}/ws?k=${encodeURIComponent(code)}`);
+    ws.onopen = () => { retry = 0; setStatus(tvOn ? 'on' : '', tvOn ? 'Connecté' : 'TV Box démarre…'); };
+    ws.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m.t === 'tv') { tvOn = m.on; setStatus(m.on ? 'on' : '', m.on ? 'Connecté' : 'TV Box démarre…'); }
+      if (m.t === 'toast') toast(m.text);
+      if (m.t === 'power') setPower(m);
+    };
+    ws.onclose = () => {
+      setStatus('off', 'Déconnecté');
+      setTimeout(connect, Math.min(5000, 600 + retry++ * 700));
+    };
+  }
+  function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) connect(); });
+
+  // ---------- Boutons (avec répétition pour les flèches) ----------
+  const arc = $('#arc');
+  const ARC = { UP: '-45deg', RIGHT: '45deg', DOWN: '135deg', LEFT: '225deg' };
+  document.querySelectorAll('[data-b]').forEach(el => {
+    const b = el.dataset.b;
+    let rep, repT;
+    const start = e => {
+      e.preventDefault();
+      el.classList.add('press'); buzz(8);
+      send({ t: 'btn', b });
+      if (ARC[b]) { arc.style.setProperty('--a', ARC[b]); arc.classList.add('on'); }
+      if (ARC[b] || b === 'L2' || b === 'R2') {
+        repT = setTimeout(() => { rep = setInterval(() => { send({ t: 'btn', b }); buzz(4); }, 120); }, 380);
+      }
+    };
+    const end = () => { el.classList.remove('press'); arc.classList.remove('on'); clearTimeout(repT); clearInterval(rep); };
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('pointerleave', end);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  });
+
+  // ---------- Pavé tactile ----------
+  const pad = $('#pad'), glow = pad.querySelector('.glow');
+  let mode = localStorage.getItem('tvbox.mode') || 'cursor';
+  const setMode = m => {
+    mode = m; localStorage.setItem('tvbox.mode', m);
+    pad.querySelectorAll('.mode button').forEach(b => b.classList.toggle('sel', b.dataset.mode === m));
+    $('#padHint').innerHTML = m === 'cursor'
+      ? 'Glisse pour bouger le curseur · Touche pour cliquer<br>Deux doigts pour faire défiler'
+      : 'Balaie pour passer d’un élément à l’autre<br>Touche pour valider';
+    pad.classList.remove('used');
+  };
+  pad.querySelectorAll('.mode button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setMode(b.dataset.mode); buzz(6); }));
+  pad.querySelector('.mode').addEventListener('pointerdown', e => e.stopPropagation());
+  setMode(mode);
+
+  const pts = new Map();
+  let startT = 0, moved = 0, accX = 0, accY = 0, swX = 0, swY = 0, scrollY = 0, scrollX = 0, raf = 0, maxTouches = 0;
+  function flush() {
+    raf = 0;
+    if (accX || accY) { send({ t: 'move', dx: Math.round(accX * 10) / 10, dy: Math.round(accY * 10) / 10 }); accX = accY = 0; }
+    if (scrollX || scrollY) { send({ t: 'scroll', dx: Math.round(scrollX), dy: Math.round(scrollY) }); scrollX = scrollY = 0; }
+  }
+  const queue = () => { if (!raf) raf = requestAnimationFrame(flush); };
+  pad.addEventListener('pointerdown', e => {
+    pad.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    maxTouches = Math.max(maxTouches, pts.size);
+    if (pts.size === 1) { startT = performance.now(); moved = 0; swX = swY = 0; maxTouches = 1; }
+    pad.classList.add('touch', 'used');
+    const r = pad.getBoundingClientRect();
+    glow.style.left = (e.clientX - r.left) + 'px'; glow.style.top = (e.clientY - r.top) + 'px';
+  });
+  pad.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    const r = pad.getBoundingClientRect();
+    glow.style.left = (e.clientX - r.left) + 'px'; glow.style.top = (e.clientY - r.top) + 'px';
+    if (pts.size >= 2) { scrollX -= dx * 2.2 / pts.size; scrollY -= dy * 2.2 / pts.size; queue(); return; }
+    if (mode === 'cursor') {
+      // accélération : petits gestes précis, grands gestes rapides
+      const v = Math.hypot(dx, dy), gain = 1.5 + Math.min(2.5, v / 9);
+      accX += dx * gain; accY += dy * gain; queue();
+    } else {
+      swX += dx; swY += dy;
+      const T = 42;
+      if (Math.abs(swX) > T || Math.abs(swY) > T) {
+        const b = Math.abs(swX) > Math.abs(swY) ? (swX > 0 ? 'RIGHT' : 'LEFT') : (swY > 0 ? 'DOWN' : 'UP');
+        send({ t: 'btn', b }); buzz(6); swX = swY = 0;
+      }
+    }
+  });
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size) return;
+    pad.classList.remove('touch');
+    const dt = performance.now() - startT;
+    if (dt < 260 && moved < 12) {
+      const r = pad.getBoundingClientRect();
+      const rp = document.createElement('div'); rp.className = 'ripple';
+      rp.style.left = (e.clientX - r.left) + 'px'; rp.style.top = (e.clientY - r.top) + 'px';
+      pad.appendChild(rp); setTimeout(() => rp.remove(), 500);
+      buzz(10);
+      if (maxTouches >= 2) send({ t: 'btn', b: 'B' });            // tape à deux doigts = retour
+      else send(mode === 'cursor' ? { t: 'tap' } : { t: 'btn', b: 'A' });
+    }
+  };
+  pad.addEventListener('pointerup', up);
+  pad.addEventListener('pointercancel', up);
+
+  // ---------- Clavier du téléphone → texte sur la télé ----------
+  const kb = $('#kb'), input = $('#kbInput');
+  let last = '';
+  $('#kbBtn').addEventListener('click', () => {
+    kb.classList.add('open'); input.value = ''; last = '';
+    send({ t: 'focusText' });
+    setTimeout(() => input.focus(), 60);
+  });
+  $('#kbClose').addEventListener('click', () => { kb.classList.remove('open'); input.blur(); });
+  input.addEventListener('input', () => {
+    const now = input.value;
+    let i = 0;
+    while (i < last.length && i < now.length && last[i] === now[i]) i++;
+    const del = last.length - i, add = now.slice(i);
+    for (let n = 0; n < del; n++) send({ t: 'key', k: 'Backspace' });
+    if (add) send({ t: 'text', s: add });
+    last = now;
+  });
+  $('#kbForm').addEventListener('submit', e => {
+    e.preventDefault();
+    send({ t: 'key', k: 'Enter' }); buzz(10);
+    input.value = ''; last = '';
+    kb.classList.remove('open'); input.blur();
+  });
+
+  // Empêche le zoom par double-tape sur iPhone
+  let lastTouch = 0;
+  document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastTouch < 320 && !kb.contains(e.target)) e.preventDefault(); lastTouch = n; }, { passive: false });
+
+  // ---------- Éteindre le PC ----------
+  let powerAt = 0;
+  const hhmm = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  function setPower(m) { powerAt = m.at ? Date.now() + (m.at - m.now) : 0; renderPower(); }
+  function renderPower() {
+    const left = powerAt ? Math.round((powerAt - Date.now()) / 1000) : 0;
+    if (powerAt && left <= 0) powerAt = 0;
+    $('#sleepBar').hidden = !powerAt;
+    $('#pwrBtn').classList.toggle('armed', !!powerAt);
+    if (powerAt) $('#sleepTxt').textContent = left <= 90 ? `🌙 Le PC s’éteint dans ${left} s` : `🌙 Extinction à ${hhmm(powerAt)}`;
+  }
+  setInterval(renderPower, 1000);
+  const sheet = $('#pwrSheet');
+  $('#pwrBtn').addEventListener('click', () => { sheet.classList.add('open'); buzz(8); });
+  $('#pwrClose').addEventListener('click', () => sheet.classList.remove('open'));
+  sheet.addEventListener('click', e => { if (e.target === sheet) sheet.classList.remove('open'); });
+  sheet.querySelectorAll('[data-min]').forEach(b => b.addEventListener('click', () => {
+    send({ t: 'power', a: 'shutdown', min: +b.dataset.min }); buzz(20);
+    sheet.classList.remove('open');
+    toast(+b.dataset.min === 1 ? 'Extinction dans 1 minute' : 'Minuterie réglée');
+  }));
+  $('#sleepCancel').addEventListener('click', () => { send({ t: 'power', a: 'cancel' }); buzz(10); toast('Extinction annulée'); });
+
+  connect();
+})();
+</script>
+</body>
+</html>

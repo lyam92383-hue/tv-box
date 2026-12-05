@@ -1,0 +1,75 @@
+{
+  "manifest_version": 3,
+  "name": "TV Box",
+  "version": "1.5.1",
+  "description": "Interface TV façon Apple TV, pilotable à la manette ou à la télécommande.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArhMxkur57AI9YvCahgG+CNBwKGPURT+1kRyOJEMQIDw96V5pPeh2MtgOW7V4nTxLoq8ON52m4QX5uN9Y0hIhL/8WEAeIqytfSTrSqz6sjyUWWPxst+25hlNF3I+XPNJccY8Bf177kyu7c9dvPSkMA6OduAncNAnW3C8Rn5m2oLMd+cEHELTRFQ9VzbsDb2UlxB4l+q1mDELOShcRMGoEXLJsicvcPf6nSenNQW1vROd/eKjgiUBdhGHD07XTK/dc5XQyNqag4zejGX3enrO9eflMz9Rw2TJ/40239Pd3pG4ZNo2iIFxgL8n+3Ir6g1wYD6qjVFYlnYtOyl05yR1UXwIDAQAB",
+  "permissions": [
+    "debugger",
+    "tabs",
+    "storage",
+    "declarativeNetRequest",
+    "scripting",
+    "webNavigation",
+    "declarativeNetRequestFeedback",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "shared/gamepad.js",
+        "shared/osk.js",
+        "shared/fx.js",
+        "content/overlay.js"
+      ],
+      "run_at": "document_end",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://youtube.com/*"
+      ],
+      "js": [
+        "content/yt-ua.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "youtube_tv",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "home.html",
+        "shared/fx.css"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TV Box</title>
+  <link rel="icon" href="icons/icon48.png">
+  <link rel="stylesheet" href="shared/fx.css">
+  <link rel="stylesheet" href="home.css">
+</head>
+<body class="booting">
+  <div id="bg">
+    <canvas id="aurora"></canvas>
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  </div>
+
+  <section id="hero" aria-live="polite">
+    <div class="hero-art"></div>
+    <div class="hero-fade"></div>
+    <div class="hero-text">
+      <div class="hero-kicker fx-shiny">À la une</div>
+      <div class="hero-logo"></div>
+      <p class="hero-tag"></p>
+      <div class="hero-cta"></div>
+    </div>
+  </section>
+
+  <header id="top">
+    <div class="top-actions">
+      <button class="top-btn" data-action="menu" title="Options">
+        <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>
+      </button>
+      <button class="top-btn" data-action="power" title="Éteindre">
+        <svg viewBox="0 0 24 24"><path d="M12 3v8" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
+      </button>
+    </div>
+    <div class="clock"><div class="greet"></div><div class="time">--:--</div><div class="date"></div><div class="sleep-chip" hidden></div></div>
+  </header>
+
+  <main id="shelf">
+    <div id="grid"></div>
+  </main>
+
+  <footer id="hints"><div class="dock"></div></footer>
+
+  <div id="menu" class="sheet hidden" role="menu"></div>
+  <div id="launch"></div>
+  <div id="power-overlay" hidden>
+    <div class="po-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="po-track"/><circle cx="60" cy="60" r="54" class="po-bar"/></svg><div class="po-num">60</div></div>
+    <div class="po-title">Le PC va s’éteindre</div>
+    <div class="po-sub">Bonne nuit 🌙</div>
+    <div class="po-btn"></div>
+  </div>
+  <div id="osk-root"></div>
+  <div class="fx-noise"></div>
+
+  <div id="splash">
+    <div class="splash-logo"><img src="icons/icon128.png" alt=""></div>
+    <div class="splash-title"></div>
+    <div class="splash-bar"><i></i></div>
+  </div>
+
+  <script src="shared/gamepad.js"></script>
+  <script src="shared/osk.js"></script>
+  <script src="shared/fx.js"></script>
+  <script src="shared/qr.js"></script>
+  <script src="apps.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>
